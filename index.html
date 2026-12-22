@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grounded or not?</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; padding: 6vh 5%; max-width: 1080px; background: #f7f6ef; color: #192f2b; font: 16px/1.5 system-ui }
+  h1 { font: bold clamp(40px,7vw,76px)/1.1 Georgia; letter-spacing: -.045em; margin: 0 }
+  header, section { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; align-items: center }
+  label { flex: 1 1 300px; font-weight: 650 }
+  textarea, select { background: white; color: inherit; font: 16px/1.55 system-ui; border: 1px solid #adbbb5; border-radius: 8px; padding: 10px }
+  textarea { display: block; width: 100%; padding: 16px; resize: vertical; margin-top: 8px }
+  section { margin: 32px 0 }
+  article { border-top: 1px solid #cbd4ce; padding: 18px 0; overflow-wrap: anywhere }
+  b { display: inline-block; margin-right: 14px; padding: 4px 10px; border-radius: 5px; background: #ffe7af; color: #714604; font-size: 14px; text-transform: capitalize }
+  .supported { background: #d4efdf; color: #10553e }
+  .contradicted { background: #ffded8; color: #8d3027 }
+  p { color: #50625e; margin: 10px 0 }
+  footer { margin-top: 25px; font-size: 14px }
+</style>
+<main>
+  <header>
+    <h1>Grounded or not?</h1>
+    <select aria-label="Load example"></select>
+  </header>
+  <p>Edit either field to check each claim against the policy. Your text stays in this browser.</p>
+  <section>
+    <label>Reference policy<textarea id="policy" rows="6"></textarea></label>
+    <label>AI answer<textarea id="answer" rows="6"></textarea></label>
+  </section>
+  <div id="results" aria-live="polite"></div>
+  <footer>Uses close wording matches. A valid paraphrase may appear unsupported. For best results, put one claim per line.</footer>
+</main>
+<script src="checker.js"></script>
+<script src="examples.js"></script>
+<script>
+  const policy = document.querySelector("#policy");
+  const answer = document.querySelector("#answer");
+  const results = document.querySelector("#results");
+  const picker = document.querySelector("select");
+
+  function render() {
+    results.replaceChildren();
+    const rows = check(policy.value, answer.value);
+    if (!rows.length) results.textContent = "Enter an answer to check.";
+    for (const { claim, verdict, evidence } of rows) {
+      const row = document.createElement("article");
+      const tag = document.createElement("b");
+      tag.className = tag.textContent = verdict;
+      row.append(tag, claim);
+      const note = document.createElement("p");
+      note.textContent = evidence.length
+        ? "Policy · " + evidence.map(text => "“" + text + "”").join(" / ")
+        : "No matching policy statement found.";
+      row.append(note);
+      results.append(row);
+    }
+  }
+
+  function loadExample() {
+    if (picker.selectedIndex === examples.length) return;
+    policy.value = reference;
+    answer.value = examples[picker.selectedIndex][1];
+    render();
+  }
+
+  for (const [name] of examples) picker.add(new Option("Example · " + name));
+  picker.add(new Option("Custom text"));
+  picker.lastElementChild.disabled = true;
+  picker.selectedIndex = 2;
+  picker.onchange = loadExample;
+  policy.oninput = answer.oninput = () => {
+    picker.selectedIndex = examples.length;
+    render();
+  };
+  loadExample();
+</script>
+</html>
